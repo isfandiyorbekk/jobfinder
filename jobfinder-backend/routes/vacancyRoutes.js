@@ -4,12 +4,13 @@ import Vacancy from "../models/Vacancy.js";
 
 const router = express.Router();
 
-// Barcha e'lonlar
+// ======================================
+// BARCHA E'LONLARNI OLISH
+// ======================================
+
 router.get("/", async (req, res) => {
   try {
-    const vacancies = await Vacancy.find().sort({
-      createdAt: -1,
-    });
+    const vacancies = await Vacancy.find().sort({ createdAt: -1 });
 
     res.status(200).json(vacancies);
   } catch (error) {
@@ -19,7 +20,10 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Faqat ish e'lonlari
+// ======================================
+// FAQAT ISH E'LONLARI
+// ======================================
+
 router.get("/jobs", async (req, res) => {
   try {
     const jobs = await Vacancy.find({
@@ -34,7 +38,10 @@ router.get("/jobs", async (req, res) => {
   }
 });
 
-// Faqat ishchi qidirish e'lonlari
+// ======================================
+// FAQAT ISHCHI QIDIRISH E'LONLARI
+// ======================================
+
 router.get("/workers", async (req, res) => {
   try {
     const workers = await Vacancy.find({
@@ -49,10 +56,51 @@ router.get("/workers", async (req, res) => {
   }
 });
 
-// Yangi e'lon qo'shish
+// ======================================
+// FOYDALANUVCHINING O'Z E'LONLARI
+// ======================================
+
+router.get("/my/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // ID tekshirish
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Foydalanuvchi ID noto'g'ri!",
+      });
+    }
+
+    // Foydalanuvchining e'lonlarini topish
+    const vacancies = await Vacancy.find({
+      user: userId,
+    }).sort({
+      createdAt: -1,
+    });
+
+    res.status(200).json({
+      success: true,
+      vacancies,
+    });
+  } catch (error) {
+    console.error("My vacancies error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// ======================================
+// YANGI E'LON QO'SHISH
+// ======================================
+
 router.post("/", async (req, res) => {
   try {
     const {
+      userId,
       type,
       title,
       company,
@@ -67,12 +115,21 @@ router.post("/", async (req, res) => {
       skills,
     } = req.body;
 
-    if (!["job", "worker"].includes(type)) {
+    // Foydalanuvchi ID tekshirish
+    if (!mongoose.isValidObjectId(userId)) {
       return res.status(400).json({
-        message: "E'lon turi noto‘g‘ri!",
+        message: "Foydalanuvchi ID noto'g'ri!",
       });
     }
 
+    // E'lon turini tekshirish
+    if (!["job", "worker"].includes(type)) {
+      return res.status(400).json({
+        message: "E'lon turi noto'g'ri!",
+      });
+    }
+
+    // Majburiy maydonlar
     if (
       !title?.trim() ||
       !description?.trim() ||
@@ -80,23 +137,27 @@ router.post("/", async (req, res) => {
       !phone?.trim()
     ) {
       return res.status(400).json({
-        message: "Majburiy maydonlarni to‘ldiring!",
+        message: "Majburiy maydonlarni to'ldiring!",
       });
     }
 
+    // Kompaniya nomi
     if (type === "job" && !company?.trim()) {
       return res.status(400).json({
         message: "Kompaniya nomini kiriting!",
       });
     }
 
+    // Ish qidirayotgan foydalanuvchi
     if (type === "worker" && (!firstName?.trim() || !lastName?.trim())) {
       return res.status(400).json({
         message: "Ism va familiyani kiriting!",
       });
     }
 
+    // E'lon yaratish
     const vacancy = await Vacancy.create({
+      user: userId,
       type,
       title,
       company: type === "job" ? company : "",
@@ -108,30 +169,39 @@ router.post("/", async (req, res) => {
       phone,
       experience,
       employmentType,
-      skills,
+      skills: Array.isArray(skills) ? skills : [],
     });
 
     res.status(201).json({
+      success: true,
       message: "E'lon muvaffaqiyatli joylashtirildi!",
       vacancy,
     });
   } catch (error) {
+    console.error("Create vacancy error:", error);
+
     res.status(500).json({
+      success: false,
       message: error.message,
     });
   }
 });
 
-// E'lonni o'chirish
+// ======================================
+// E'LONNI O'CHIRISH
+// ======================================
+
 router.delete("/:id", async (req, res) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
-        message: "ID noto‘g‘ri!",
+        message: "E'lon ID noto'g'ri!",
       });
     }
 
-    const vacancy = await Vacancy.findByIdAndDelete(req.params.id);
+    const vacancy = await Vacancy.findByIdAndDelete(id);
 
     if (!vacancy) {
       return res.status(404).json({
@@ -140,7 +210,8 @@ router.delete("/:id", async (req, res) => {
     }
 
     res.status(200).json({
-      message: "E'lon o‘chirildi!",
+      success: true,
+      message: "E'lon o'chirildi!",
     });
   } catch (error) {
     res.status(500).json({

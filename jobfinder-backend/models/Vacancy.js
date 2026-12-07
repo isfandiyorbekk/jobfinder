@@ -2,41 +2,48 @@ import mongoose from "mongoose";
 
 const vacancySchema = new mongoose.Schema(
   {
-    // E'lon turi: ish yoki ishchi qidirish
+    // E'lon egasi
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    // E'lon turi
     type: {
       type: String,
       enum: ["job", "worker"],
       required: true,
     },
 
-    // Lavozim yoki mutaxassislik
+    // E'lon sarlavhasi
     title: {
       type: String,
       required: true,
       trim: true,
     },
 
-    // Kompaniya nomi yoki ishchining ismi
+    // Kompaniya ma'lumotlari
     company: {
       type: String,
-      trim: true,
       default: "",
+      trim: true,
     },
 
-    // Ishchining ismi va familiyasi
+    // Ish qidirayotgan foydalanuvchi
     firstName: {
       type: String,
-      trim: true,
       default: "",
+      trim: true,
     },
 
     lastName: {
       type: String,
-      trim: true,
       default: "",
+      trim: true,
     },
 
-    // Batafsil ma'lumot
+    // E'lon tavsifi
     description: {
       type: String,
       required: true,
@@ -50,13 +57,13 @@ const vacancySchema = new mongoose.Schema(
       trim: true,
     },
 
-    // Maosh yoki kutilayotgan ish haqi
+    // Maosh
     salary: {
       type: String,
       default: "Kelishiladi",
     },
 
-    // Telefon raqami
+    // Telefon
     phone: {
       type: String,
       required: true,
@@ -72,18 +79,10 @@ const vacancySchema = new mongoose.Schema(
     // Ish turi
     employmentType: {
       type: String,
-      enum: [
-        "To‘liq stavka",
-        "Yarim stavka",
-        "Masofaviy",
-        "Freelance",
-        "Amaliyot",
-        "Kelishiladi",
-      ],
       default: "Kelishiladi",
     },
 
-    // Ko‘nikmalar
+    // Ko'nikmalar
     skills: {
       type: [String],
       default: [],
